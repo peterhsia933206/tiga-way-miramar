@@ -1,0 +1,1555 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TIGA WAY | 美麗華球場 9洞高爾夫實戰數據系統</title>
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-title" content="TIGA WAY" />
+  <!-- 載入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 載入 Google Fonts: Inter & Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <!-- 載入 Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- 載入 Font Awesome 圖示 -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans TC"', 'sans-serif'],
+          },
+          colors: {
+            tiga: {
+              bg: '#0b0f17',        // 指定深色背景
+              card: '#131a26',      // 指定卡片背景
+              cardHover: '#1a2335',
+              border: '#1f2937',
+              orange: '#ff6b1a',    // 指定亮橘主色
+              orangeLight: '#ff8542',
+              green: '#22c55e',     // 指定螢光綠強調色
+              blue: '#38bdf8',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #0b0f17;
+      color: #f8fafc;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* iOS Safari 日期輸入框防溢出修正 */
+    input[type="date"] {
+      box-sizing: border-box;
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      -webkit-appearance: none;
+      appearance: none;
+      display: block;
+      padding: 12px 14px;
+      font-size: 16px;
+      line-height: 1.4;
+    }
+    /* 手機版安全底部留白與隱藏 Netlify 預設浮水印 */
+    .mobile-safe-main {
+      padding-bottom: calc(96px + env(safe-area-inset-bottom));
+    }
+    .mobile-safe-nav {
+      padding-bottom: calc(8px + env(safe-area-inset-bottom));
+    }
+    a[href*="netlify.com"],
+    div[class*="netlify-badge"],
+    iframe[title*="Netlify"] {
+      display: none !important;
+      visibility: hidden !important;
+      pointer-events: none !important;
+    }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: #0b0f17; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #ff6b1a; }
+    .tab-panel { animation: fadeIn 0.2s ease-out; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .tap-btn:active { transform: scale(0.95); }
+    .glow-orange { box-shadow: 0 0 22px rgba(255, 107, 26, 0.28); }
+    .glow-green { box-shadow: 0 0 22px rgba(34, 197, 94, 0.22); }
+    /* TIGA 品牌 Logo */
+    .tiga-brand { display: inline-flex; align-items: center; gap: 10px; }
+    .tiga-logo-img { height: 28px; width: auto; display: block; object-fit: contain; }
+    .tiga-logo-fallback {
+      display: none; font-weight: 900; font-size: 24px;
+      letter-spacing: -0.03em; color: #FFFFFF; line-height: 1;
+    }
+    .tiga-way-tag {
+      font-weight: 800; letter-spacing: 0.14em; font-size: 12px;
+      padding: 3px 8px; border-radius: 999px; color: #0b0f17;
+      background: #ff6b1a; line-height: 1.2;
+    }
+    /* 自訂勾選框樣式 */
+    .tiga-checkbox {
+      width: 20px; height: 20px; accent-color: #ff6b1a; cursor: pointer;
+    }
+  </style>
+</head>
+<body class="font-sans antialiased min-h-screen selection:bg-tiga-orange selection:text-white">
+
+  <!-- ==================== 1. 登入 / 註冊畫面 ==================== -->
+  <div id="auth-screen" class="min-h-screen flex items-center justify-center p-4 sm:p-6 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-[#172238] via-[#0b0f17] to-[#0b0f17]">
+    <div class="w-full max-w-md bg-tiga-card border border-tiga-border rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6">
+      <div class="flex flex-col items-center text-center">
+        <div class="tiga-brand mb-2">
+          <img src="./assets/TigaLogo2024_W_Eng_0_0.png" alt="TIGA" class="tiga-logo-img" style="height: 36px;" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-block';" />
+          <span class="tiga-logo-fallback" style="font-size: 32px;">Tiga</span>
+          <span class="tiga-way-tag">WAY</span>
+        </div>
+        <p class="text-xs font-bold text-tiga-green tracking-widest mt-1">美麗華球場 9洞實戰數據系統</p>
+      </div>
+
+      <div class="grid grid-cols-2 bg-tiga-bg p-1 rounded-2xl border border-tiga-border">
+        <button type="button" id="auth-tab-login" onclick="switchAuthMode('login')" class="py-2.5 rounded-xl text-sm font-black bg-tiga-orange text-white transition-all">帳號登入</button>
+        <button type="button" id="auth-tab-register" onclick="switchAuthMode('register')" class="py-2.5 rounded-xl text-sm font-bold text-gray-400 hover:text-white transition-all">註冊新學員</button>
+      </div>
+
+      <form id="login-form" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-gray-300 mb-1.5">帳號</label>
+          <input type="text" id="login-username" required placeholder="請輸入帳號 (如 coach 或 makayla)" class="w-full bg-tiga-bg border border-tiga-border focus:border-tiga-orange rounded-2xl px-4 py-3 text-sm font-bold text-white outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-gray-300 mb-1.5">密碼</label>
+          <input type="password" id="login-password" required placeholder="請輸入密碼" class="w-full bg-tiga-bg border border-tiga-border focus:border-tiga-orange rounded-2xl px-4 py-3 text-sm font-bold text-white outline-none" />
+        </div>
+        <button type="submit" class="tap-btn w-full py-3.5 rounded-2xl bg-gradient-to-r from-tiga-orange to-amber-500 text-white font-black text-base shadow-lg glow-orange">
+          <i class="fa-solid fa-right-to-bracket mr-1.5"></i> 登入系統
+        </button>
+      </form>
+
+      <form id="register-form" class="space-y-4 hidden">
+        <div>
+          <label class="block text-xs font-bold text-gray-300 mb-1.5">學員姓名</label>
+          <input type="text" id="reg-name" required placeholder="例如：陳宥廷 (Tim)" class="w-full bg-tiga-bg border border-tiga-border focus:border-tiga-green rounded-2xl px-4 py-3 text-sm font-bold text-white outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-gray-300 mb-1.5">設定帳號 (英文或數字)</label>
+          <input type="text" id="reg-username" required placeholder="例如：tim2026" class="w-full bg-tiga-bg border border-tiga-border focus:border-tiga-green rounded-2xl px-4 py-3 text-sm font-bold text-white outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-gray-300 mb-1.5">設定密碼</label>
+          <input type="password" id="reg-password" required placeholder="請設定密碼" class="w-full bg-tiga-bg border border-tiga-border focus:border-tiga-green rounded-2xl px-4 py-3 text-sm font-bold text-white outline-none" />
+        </div>
+        <button type="submit" class="tap-btn w-full py-3.5 rounded-2xl bg-tiga-green hover:bg-emerald-400 text-slate-950 font-black text-base shadow-lg glow-green">
+          <i class="fa-solid fa-user-plus mr-1.5"></i> 建立學員帳號並登入
+        </button>
+      </form>
+
+      <div class="pt-4 border-t border-tiga-border space-y-2.5">
+        <p class="text-[11px] font-bold text-gray-400 text-center uppercase tracking-wider">快速一鍵體驗</p>
+        <button type="button" onclick="quickLogin('coach')" class="tap-btn w-full py-2.5 px-3 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 text-amber-300 font-bold text-xs flex items-center justify-between">
+          <span><i class="fa-solid fa-user-tie mr-1.5"></i> 教練帳號 (看所有學員)</span>
+          <span class="font-mono opacity-80">coach / tiga</span>
+        </button>
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" onclick="quickLogin('makayla')" class="tap-btn py-2 px-2 rounded-xl bg-tiga-bg hover:bg-white/5 border border-tiga-border text-gray-200 font-bold text-[11px]">吳沛璇<br><span class="text-[10px] text-gray-500 font-normal">makayla</span></button>
+          <button type="button" onclick="quickLogin('ken')" class="tap-btn py-2 px-2 rounded-xl bg-tiga-bg hover:bg-white/5 border border-tiga-border text-gray-200 font-bold text-[11px]">林牧寬<br><span class="text-[10px] text-gray-500 font-normal">ken</span></button>
+          <button type="button" onclick="quickLogin('max')" class="tap-btn py-2 px-2 rounded-xl bg-tiga-bg hover:bg-white/5 border border-tiga-border text-gray-200 font-bold text-[11px]">王玉翰<br><span class="text-[10px] text-gray-500 font-normal">max</span></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 2. 主應用程式外殼 ==================== -->
+  <div id="app-shell" class="hidden min-h-screen flex flex-col md:flex-row">
+
+    <!-- 電腦版左側導覽欄 -->
+    <aside class="hidden md:flex md:flex-col md:w-64 lg:w-72 bg-tiga-card border-r border-tiga-border fixed inset-y-0 left-0 z-30 justify-between p-5">
+      <div>
+        <div class="flex flex-col gap-1.5 mb-8 px-1">
+          <div class="tiga-brand">
+            <img src="./assets/TigaLogo2024_W_Eng_0_0.png" alt="TIGA" class="tiga-logo-img" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-block';" />
+            <span class="tiga-logo-fallback">Tiga</span>
+            <span class="tiga-way-tag">WAY</span>
+          </div>
+          <p class="text-[11px] font-bold text-tiga-green tracking-widest mt-0.5">美麗華 9洞專版</p>
+        </div>
+
+        <nav class="space-y-1.5" id="desktop-nav">
+          <button data-tab="setup" class="nav-btn w-full flex items-center gap-3.5 px-4 py-3 rounded-2xl text-sm font-bold transition-all">
+            <i class="fa-solid fa-golf-ball-tee w-5 text-center"></i><span>開始新 9 洞</span>
+          </button>
+          <button data-tab="scoring" class="nav-btn w-full flex items-center gap-3.5 px-4 py-3 rounded-2xl text-sm font-bold transition-all">
+            <i class="fa-solid fa-table-cells w-5 text-center"></i><span>逐洞記分</span>
+          </button>
+          <button data-tab="analytics" class="nav-btn w-full flex items-center gap-3.5 px-4 py-3 rounded-2xl text-sm font-bold transition-all">
+            <i class="fa-solid fa-chart-column w-5 text-center"></i><span>數據總覽</span>
+          </button>
+          <button data-tab="average" class="nav-btn w-full flex items-center gap-3.5 px-4 py-3 rounded-2xl text-sm font-bold transition-all">
+            <i class="fa-solid fa-calculator w-5 text-center"></i><span>歷史平均</span>
+          </button>
+          <button data-tab="history" class="nav-btn w-full flex items-center gap-3.5 px-4 py-3 rounded-2xl text-sm font-bold transition-all">
+            <i class="fa-solid fa-clock-rotate-left w-5 text-center"></i><span>歷史紀錄</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="pt-5 border-t border-tiga-border">
+        <div class="bg-tiga-bg rounded-2xl p-3.5 border border-tiga-border flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <span id="sidebar-role-badge" class="inline-block px-2 py-0.5 rounded-md text-[10px] font-black bg-tiga-green/20 text-tiga-green mb-1">學員</span>
+            <p id="sidebar-user-name" class="text-sm font-extrabold text-white truncate">吳沛璇</p>
+          </div>
+          <button onclick="logout()" title="登出 / 切換帳號" class="tap-btn px-2.5 py-2 rounded-xl bg-white/5 hover:bg-red-500/20 text-gray-300 hover:text-red-400 text-xs font-bold shrink-0">
+            <i class="fa-solid fa-right-from-bracket"></i>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- 主內容區 -->
+    <div class="flex-1 md:ml-64 lg:ml-72 flex flex-col min-h-screen mobile-safe-main md:pb-10">
+      <header class="sticky top-0 z-20 bg-tiga-bg/90 backdrop-blur-md border-b border-tiga-border px-4 sm:px-6 lg:px-8 py-3">
+        <div class="max-w-5xl mx-auto flex items-center justify-between gap-2">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="md:hidden shrink-0">
+              <div class="tiga-brand" style="gap: 6px;">
+                <img src="./assets/TigaLogo2024_W_Eng_0_0.png" alt="TIGA" class="tiga-logo-img" style="height: 22px;" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-block';" />
+                <span class="tiga-logo-fallback" style="font-size: 19px;">Tiga</span>
+                <span class="tiga-way-tag" style="font-size: 10px; padding: 2px 6px;">WAY</span>
+              </div>
+            </div>
+            <div class="min-w-0">
+              <h2 id="header-title" class="text-base sm:text-xl font-black text-white truncate">數據總覽</h2>
+              <p class="text-[11px] sm:text-xs text-gray-400 font-medium truncate flex items-center gap-1.5">
+                <span id="header-user-name" class="text-white font-bold">吳沛璇</span>
+                <span id="header-role-badge" class="px-1.5 py-0.5 rounded text-[10px] font-black bg-tiga-green/20 text-tiga-green">學員</span>
+              </p>
+            </div>
+          </div>
+
+          <button onclick="logout()" class="tap-btn bg-tiga-card hover:bg-red-500/15 border border-tiga-border hover:border-red-400/40 text-gray-300 hover:text-red-300 font-bold text-xs px-3 py-2 rounded-xl flex items-center gap-1.5 shrink-0">
+            <i class="fa-solid fa-right-from-bracket"></i><span class="hidden sm:inline">登出 / 切換</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="flex-1 px-3 sm:px-6 lg:px-8 py-5 max-w-5xl w-full mx-auto">
+
+        <!-- ==================== TAB 1: 回合設定 ==================== -->
+        <section id="tab-setup" class="tab-panel hidden space-y-5">
+          <div class="bg-tiga-card border border-tiga-border rounded-3xl p-5 sm:p-7 shadow-xl">
+            <div class="flex items-center gap-3 mb-6 pb-4 border-b border-tiga-border">
+              <div class="w-11 h-11 rounded-2xl bg-tiga-orange/15 text-tiga-orange flex items-center justify-center text-xl">
+                <i class="fa-solid fa-golf-ball-tee"></i>
+              </div>
+              <div>
+                <h3 class="text-xl font-black text-white">建立新回合（日常訓練）</h3>
+                <p class="text-xs sm:text-sm text-gray-400">球場固定為 <strong class="text-white">美麗華高爾夫鄉村俱樂部</strong>・單一 9 洞模式</p>
+              </div>
+            </div>
+
+            <form id="round-setup-form" class="space-y-5">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="min-w-0">
+                  <label class="block text-xs font-bold text-gray-300 mb-2">學員</label>
+                  <select id="setup-player-select" class="hidden w-full bg-tiga-bg border border-tiga-border focus:border-tiga-orange rounded-2xl px-4 py-3.5 text-base font-bold text-white outline-none"></select>
+                  <div id="setup-player-readonly" class="w-full bg-tiga-bg/70 border border-tiga-border rounded-2xl px-4 py-3.5 text-base font-bold text-tiga-green flex items-center justify-between">
+                    <span id="setup-player-readonly-name">吳沛璇</span>
+                    <span class="text-xs text-gray-500 font-semibold"><i class="fa-solid fa-lock mr-1"></i>已鎖定</span>
+                  </div>
+                </div>
+                <div class="min-w-0 overflow-hidden">
+                  <label class="block text-xs font-bold text-gray-300 mb-2">擊球日期</label>
+                  <input type="date" id="setup-date" required class="w-full bg-tiga-bg border border-tiga-border focus:border-tiga-orange rounded-2xl font-bold text-white outline-none" />
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-gray-300 mb-2">選擇分區（Course — 內建各洞標準桿 Par 36）</label>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3" id="zone-selector">
+                  <button type="button" data-zone="East" class="zone-btn tap-btn py-3.5 px-3 rounded-2xl border-2 border-tiga-orange bg-tiga-orange/15 text-white font-black text-sm flex flex-col items-center gap-1">
+                    <span>東區 (East)</span><span class="text-[11px] font-semibold text-tiga-orange">9 洞 ・ Par 36</span>
+                  </button>
+                  <button type="button" data-zone="West" class="zone-btn tap-btn py-3.5 px-3 rounded-2xl border border-tiga-border bg-tiga-bg text-gray-300 font-black text-sm flex flex-col items-center gap-1">
+                    <span>西區 (West)</span><span class="text-[11px] font-semibold text-gray-500">9 洞 ・ Par 36</span>
+                  </button>
+                  <button type="button" data-zone="South" class="zone-btn tap-btn py-3.5 px-3 rounded-2xl border border-tiga-border bg-tiga-bg text-gray-300 font-black text-sm flex flex-col items-center gap-1">
+                    <span>南區 (South)</span><span class="text-[11px] font-semibold text-gray-500">9 洞 ・ Par 36</span>
+                  </button>
+                  <button type="button" data-zone="North" class="zone-btn tap-btn py-3.5 px-3 rounded-2xl border border-tiga-border bg-tiga-bg text-gray-300 font-black text-sm flex flex-col items-center gap-1">
+                    <span>北區 (North)</span><span class="text-[11px] font-semibold text-gray-500">9 洞 ・ Par 36</span>
+                  </button>
+                </div>
+                <input type="hidden" id="setup-zone" value="East" />
+              </div>
+
+              <div class="bg-tiga-bg border border-tiga-border rounded-2xl p-3.5">
+                <p class="text-[11px] font-bold text-gray-400 mb-2 flex items-center justify-between">
+                  <span><i class="fa-solid fa-lock text-tiga-green mr-1"></i>本區內建各洞標準桿（唯讀鎖定）</span>
+                  <span id="setup-zone-label" class="text-tiga-orange font-black">東區 (East) ・ Par 36</span>
+                </p>
+                <div id="setup-par-preview" class="grid grid-cols-9 gap-1.5 text-center"></div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-gray-300 mb-2">梯台顏色</label>
+                <div class="grid grid-cols-5 gap-2 sm:gap-3" id="tee-selector">
+                  <button type="button" data-tee="金梯" class="tee-btn tap-btn flex flex-col items-center gap-1.5 py-3 rounded-2xl border border-tiga-border bg-tiga-bg"><span class="w-6 h-6 rounded-full bg-yellow-400 border-2 border-yellow-200"></span><span class="text-xs font-bold text-gray-300">金梯</span></button>
+                  <button type="button" data-tee="藍梯" class="tee-btn tap-btn flex flex-col items-center gap-1.5 py-3 rounded-2xl border border-tiga-border bg-tiga-bg"><span class="w-6 h-6 rounded-full bg-blue-600 border-2 border-blue-300"></span><span class="text-xs font-bold text-gray-300">藍梯</span></button>
+                  <button type="button" data-tee="白梯" class="tee-btn tap-btn flex flex-col items-center gap-1.5 py-3 rounded-2xl border-2 border-tiga-orange bg-tiga-orange/15"><span class="w-6 h-6 rounded-full bg-white border-2 border-gray-300"></span><span class="text-xs font-bold text-white">白梯</span></button>
+                  <button type="button" data-tee="黑梯" class="tee-btn tap-btn flex flex-col items-center gap-1.5 py-3 rounded-2xl border border-tiga-border bg-tiga-bg"><span class="w-6 h-6 rounded-full bg-zinc-900 border-2 border-zinc-500"></span><span class="text-xs font-bold text-gray-300">黑梯</span></button>
+                  <button type="button" data-tee="紅梯" class="tee-btn tap-btn flex flex-col items-center gap-1.5 py-3 rounded-2xl border border-tiga-border bg-tiga-bg"><span class="w-6 h-6 rounded-full bg-red-600 border-2 border-red-300"></span><span class="text-xs font-bold text-gray-300">紅梯</span></button>
+                </div>
+                <input type="hidden" id="setup-tee" value="白梯" />
+              </div>
+
+              <button type="submit" class="tap-btn w-full py-4 rounded-2xl bg-gradient-to-r from-tiga-orange to-amber-500 text-white font-black text-lg shadow-xl glow-orange flex items-center justify-center gap-2">
+                <i class="fa-solid fa-play"></i> 開始 9 洞逐洞記分
+              </button>
+            </form>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 2: 逐洞記分 ==================== -->
+        <section id="tab-scoring" class="tab-panel hidden space-y-4">
+          <div id="scoring-top-anchor" class="bg-gradient-to-r from-[#131f36] to-[#1b1a2e] border border-tiga-orange/40 rounded-3xl p-4 sm:p-5 shadow-lg space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p id="scoring-banner-title" class="text-lg sm:text-2xl font-black text-white tracking-tight">目前洞號：第 1 洞 ｜ 美麗華 東區 ｜ Par 4</p>
+                <p id="scoring-banner-sub" class="text-xs font-semibold text-gray-400 mt-0.5">學員：吳沛璇 ・ 白梯</p>
+              </div>
+              <span id="cur-hole-score-tag" class="px-3 py-1 rounded-full text-xs font-black bg-white/10 text-gray-200">Par</span>
+            </div>
+            <div id="hole-selector-bar" class="grid grid-cols-9 gap-1.5"></div>
+            <div class="w-full h-1.5 bg-tiga-bg rounded-full overflow-hidden">
+              <div id="scoring-progress-bar" class="h-full bg-gradient-to-r from-tiga-orange to-tiga-green transition-all duration-300" style="width: 11%"></div>
+            </div>
+          </div>
+
+          <div class="bg-tiga-card border border-tiga-border rounded-3xl p-4 sm:p-6 shadow-xl space-y-5">
+            <!-- 本洞尚未記錄提示 -->
+            <div id="unplayed-banner" class="hidden bg-slate-800/80 border border-slate-600 rounded-2xl p-3 flex items-center justify-between gap-3">
+              <span class="text-xs font-bold text-gray-300"><i class="fa-regular fa-circle text-amber-400 mr-1.5"></i>此洞目前為「留空 / 未擊球」狀態，點擊任意數值即可開始記錄。</span>
+              <button type="button" onclick="activateCurrentHole()" class="tap-btn px-3 py-1.5 rounded-xl bg-tiga-orange text-white text-xs font-black shrink-0">開始記錄本洞</button>
+            </div>
+
+            <!-- 1. 總桿數 & 總推桿數 -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="bg-tiga-bg border border-tiga-border rounded-2xl p-4">
+                <p class="text-xs font-bold text-gray-400 text-center mb-2">總桿數 (SCORE) — <span id="cur-hole-par-badge" class="text-tiga-orange font-black">Par 4</span></p>
+                <div class="flex items-center justify-between gap-3">
+                  <button type="button" onclick="adjustHoleField('score', -1)" class="tap-btn w-14 h-14 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white text-2xl font-black flex items-center justify-center border border-slate-600"><i class="fa-solid fa-minus"></i></button>
+                  <span id="cur-hole-score" class="text-5xl font-black text-white tabular-nums">4</span>
+                  <button type="button" onclick="adjustHoleField('score', 1)" class="tap-btn w-14 h-14 rounded-2xl bg-tiga-orange hover:bg-tiga-orangeLight text-white text-2xl font-black flex items-center justify-center shadow-lg"><i class="fa-solid fa-plus"></i></button>
+                </div>
+              </div>
+              <div class="bg-tiga-bg border border-tiga-border rounded-2xl p-4">
+                <p class="text-xs font-bold text-gray-400 text-center mb-2">總推桿數 (PUTTS)</p>
+                <div class="flex items-center justify-between gap-3">
+                  <button type="button" onclick="adjustHoleField('putts', -1)" class="tap-btn w-14 h-14 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white text-2xl font-black flex items-center justify-center border border-slate-600"><i class="fa-solid fa-minus"></i></button>
+                  <span id="cur-hole-putts" class="text-5xl font-black text-tiga-green tabular-nums">2</span>
+                  <button type="button" onclick="adjustHoleField('putts', 1)" class="tap-btn w-14 h-14 rounded-2xl bg-tiga-green hover:bg-emerald-400 text-slate-950 text-2xl font-black flex items-center justify-center shadow-lg"><i class="fa-solid fa-plus"></i></button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 2. 開球上球道 (FIR) -->
+            <div class="bg-tiga-bg border border-tiga-border rounded-2xl p-4">
+              <p class="text-xs font-bold text-gray-400 mb-3 flex items-center justify-between">
+                <span><i class="fa-solid fa-arrows-left-right text-tiga-orange mr-1.5"></i>開球上球道 (FIR)</span>
+                <span id="fir-par3-lock" class="hidden text-[11px] font-black text-sky-400"><i class="fa-solid fa-lock mr-1"></i>Par 3 不適用</span>
+              </p>
+              <div id="fir-buttons-wrap" class="grid grid-cols-3 gap-2">
+                <button type="button" onclick="setHoleProp('fir', 'O')" data-fir="O" class="fir-btn tap-btn py-3.5 rounded-xl font-black text-sm border">O 成功</button>
+                <button type="button" onclick="setHoleProp('fir', 'XL')" data-fir="XL" class="fir-btn tap-btn py-3.5 rounded-xl font-black text-sm border">XL 偏左</button>
+                <button type="button" onclick="setHoleProp('fir', 'XR')" data-fir="XR" class="fir-btn tap-btn py-3.5 rounded-xl font-black text-sm border">XR 偏右</button>
+              </div>
+              <div id="fir-par3-notice" class="hidden py-3 rounded-xl bg-slate-800/70 border border-slate-700 text-center text-sm font-black text-gray-400">Par 3（不適用）</div>
+            </div>
+
+            <!-- 3. 開球球桿選擇 (號數) -->
+            <div class="bg-tiga-bg border border-tiga-border rounded-2xl p-4">
+              <p class="text-xs font-bold text-gray-400 mb-2.5 flex items-center justify-between">
+                <span><i class="fa-solid fa-golf-ball-tee text-tiga-blue mr-1.5"></i>開球球桿（選號數）</span>
+                <span id="cur-tee-club-label" class="text-xs font-black text-sky-400">-</span>
+              </p>
+              <div id="tee-club-grid" class="grid grid-cols-4 sm:grid-cols-8 gap-1.5"></div>
+            </div>
+
+            <!-- 4. 攻果嶺球桿選擇 (號數) -->
+            <div class="bg-tiga-bg border border-tiga-border rounded-2xl p-4">
+              <p class="text-xs font-bold text-gray-400 mb-2.5 flex items-center justify-between">
+                <span><i class="fa-solid fa-crosshairs text-tiga-green mr-1.5"></i>攻果嶺球桿（選號數）</span>
+                <span id="cur-approach-club-label" class="text-xs font-black text-tiga-green">-</span>
+              </p>
+              <div id="approach-club-grid" class="grid grid-cols-4 sm:grid-cols-9 gap-1.5"></div>
+            </div>
+
+            <!-- 5. 懲罰桿開關 -->
+            <div class="grid grid-cols-2 gap-3">
+              <button type="button" onclick="toggleHoleBool('water')" id="btn-water" class="tap-btn py-3.5 px-3 rounded-2xl border font-black text-sm flex items-center justify-center gap-2"><i class="fa-solid fa-water"></i> 下水 / 紅樁</button>
+              <button type="button" onclick="toggleHoleBool('ob')" id="btn-ob" class="tap-btn py-3.5 px-3 rounded-2xl border font-black text-sm flex items-center justify-center gap-2"><i class="fa-solid fa-triangle-exclamation"></i> OB 出界</button>
+            </div>
+
+            <!-- 6. GIR & 剩餘碼數 & 第一推距離 -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+              <div class="bg-tiga-bg border border-tiga-border rounded-2xl p-4">
+                <p class="text-xs font-bold text-gray-400 mb-3"><i class="fa-solid fa-bullseye text-tiga-green mr-1.5"></i>標準桿上果嶺 (GIR)</p>
+                <div class="grid grid-cols-2 gap-2">
+                  <button type="button" onclick="setHoleProp('gir', 'O')" data-gir="O" class="gir-btn tap-btn py-3.5 rounded-xl font-black text-sm border">O 成功</button>
+                  <button type="button" onclick="setHoleProp('gir', 'X')" data-gir="X" class="gir-btn tap-btn py-3.5 rounded-xl font-black text-sm border">X 失敗</button>
+                </div>
+              </div>
+              <div class="bg-tiga-bg border border-tiga-border rounded-2xl p-4">
+                <label class="block text-xs font-bold text-gray-400 mb-2"><i class="fa-solid fa-ruler-horizontal text-tiga-orange mr-1.5"></i>攻果嶺剩餘碼數 (Yds)</label>
+                <input type="number" id="cur-hole-approach" min="0" max="400" placeholder="碼數" oninput="setHoleNumeric('approachYds', this.value)" class="w-full bg-tiga-card border border-tiga-border focus:border-tiga-orange rounded-xl px-3 py-2.5 text-lg font-black text-white outline-none tabular-nums mb-2" />
+                <div class="grid grid-cols-4 gap-1.5">
+                  <button type="button" onclick="quickSetDist('approachYds', 80, 'cur-hole-approach')" class="tap-btn py-1 rounded-lg bg-slate-800 hover:bg-tiga-orange/30 text-[11px] font-bold text-gray-300">80</button>
+                  <button type="button" onclick="quickSetDist('approachYds', 100, 'cur-hole-approach')" class="tap-btn py-1 rounded-lg bg-slate-800 hover:bg-tiga-orange/30 text-[11px] font-bold text-gray-300">100</button>
+                  <button type="button" onclick="quickSetDist('approachYds', 130, 'cur-hole-approach')" class="tap-btn py-1 rounded-lg bg-slate-800 hover:bg-tiga-orange/30 text-[11px] font-bold text-gray-300">130</button>
+                  <button type="button" onclick="quickSetDist('approachYds', 150, 'cur-hole-approach')" class="tap-btn py-1 rounded-lg bg-slate-800 hover:bg-tiga-orange/30 text-[11px] font-bold text-gray-300">150</button>
+                </div>
+              </div>
+              <div class="bg-tiga-bg border border-tiga-border rounded-2xl p-4">
+                <label class="block text-xs font-bold text-gray-400 mb-2"><i class="fa-solid fa-ruler text-tiga-green mr-1.5"></i>第一推距離 (呎 / ft)</label>
+                <input type="number" id="cur-hole-first-putt" min="0" max="150" placeholder="呎" oninput="setHoleNumeric('firstPuttFt', this.value)" class="w-full bg-tiga-card border border-tiga-border focus:border-tiga-green rounded-xl px-3 py-2.5 text-lg font-black text-white outline-none tabular-nums mb-2" />
+                <div class="grid grid-cols-4 gap-1.5">
+                  <button type="button" onclick="quickSetDist('firstPuttFt', 6, 'cur-hole-first-putt')" class="tap-btn py-1 rounded-lg bg-slate-800 hover:bg-tiga-green/30 text-[11px] font-bold text-gray-300">6呎</button>
+                  <button type="button" onclick="quickSetDist('firstPuttFt', 12, 'cur-hole-first-putt')" class="tap-btn py-1 rounded-lg bg-slate-800 hover:bg-tiga-green/30 text-[11px] font-bold text-gray-300">12呎</button>
+                  <button type="button" onclick="quickSetDist('firstPuttFt', 20, 'cur-hole-first-putt')" class="tap-btn py-1 rounded-lg bg-slate-800 hover:bg-tiga-green/30 text-[11px] font-bold text-gray-300">20呎</button>
+                  <button type="button" onclick="quickSetDist('firstPuttFt', 30, 'cur-hole-first-putt')" class="tap-btn py-1 rounded-lg bg-slate-800 hover:bg-tiga-green/30 text-[11px] font-bold text-gray-300">30呎</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 7. 救帕與沙坑救球 -->
+            <div class="grid grid-cols-2 gap-3">
+              <button type="button" onclick="toggleHoleBool('upAndDown')" id="btn-updown" class="tap-btn py-3.5 px-3 rounded-2xl border font-black text-xs sm:text-sm flex items-center justify-center gap-2"><i class="fa-solid fa-check-double"></i> 一切一推救帕</button>
+              <button type="button" onclick="toggleHoleBool('sandSave')" id="btn-sandsave" class="tap-btn py-3.5 px-3 rounded-2xl border font-black text-xs sm:text-sm flex items-center justify-center gap-2"><i class="fa-solid fa-umbrella-beach"></i> 沙坑救球</button>
+            </div>
+
+            <!-- 8. 筆記 -->
+            <div>
+              <label class="block text-xs font-bold text-gray-400 mb-2"><i class="fa-regular fa-note-sticky text-tiga-orange mr-1.5"></i>本洞簡短筆記</label>
+              <input type="text" id="cur-hole-note" placeholder="例：右側風大、下坡推桿保守..." oninput="setHoleText('note', this.value)" class="w-full bg-tiga-bg border border-tiga-border focus:border-tiga-orange rounded-2xl px-4 py-3 text-sm text-white placeholder-gray-600 outline-none" />
+            </div>
+
+            <!-- 兩段式「結束擊球」確認警告列 -->
+            <div id="finish-early-confirm-box" class="hidden bg-red-500/15 border-2 border-red-500/60 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="text-sm font-bold text-red-200">
+                <i class="fa-solid fa-circle-exclamation text-red-400 mr-1.5"></i>確定要結束擊球？未完成的洞將自動留空（不影響平均值計算）。
+              </div>
+              <div class="flex gap-2 shrink-0">
+                <button type="button" onclick="cancelFinishEarly()" class="tap-btn px-4 py-2 rounded-xl bg-slate-800 text-gray-300 font-bold text-xs">取消</button>
+                <button type="button" onclick="confirmFinishEarly()" class="tap-btn px-4 py-2 rounded-xl bg-red-500 hover:bg-red-600 text-white font-black text-xs shadow-lg">確認結束並儲存</button>
+              </div>
+            </div>
+
+            <!-- 底部操作列：上一洞 / 結束擊球 / 下一洞 -->
+            <div class="grid grid-cols-3 gap-2.5 pt-2">
+              <button type="button" onclick="prevHole()" class="tap-btn py-4 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-black text-sm sm:text-base flex items-center justify-center gap-1.5">
+                <i class="fa-solid fa-chevron-left"></i> <span>上一洞</span>
+              </button>
+              <button type="button" onclick="requestFinishEarly()" class="tap-btn py-4 rounded-2xl bg-red-500/20 hover:bg-red-500/30 border border-red-400/50 text-red-300 font-black text-sm sm:text-base flex items-center justify-center gap-1.5">
+                <i class="fa-solid fa-flag-checkered"></i> <span>結束擊球</span>
+              </button>
+              <button type="button" onclick="nextHole()" id="btn-next-hole" class="tap-btn py-4 rounded-2xl bg-gradient-to-r from-tiga-orange to-amber-500 text-white font-black text-sm sm:text-base shadow-lg glow-orange flex items-center justify-center gap-1.5">
+                <span>下一洞</span> <i class="fa-solid fa-chevron-right"></i>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 3: 數據總覽 ==================== -->
+        <section id="tab-analytics" class="tab-panel space-y-5">
+          <div id="coach-filter-bar" class="hidden bg-tiga-card border border-amber-400/30 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <span class="w-8 h-8 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center"><i class="fa-solid fa-user-tie"></i></span>
+              <div>
+                <p class="text-xs font-black text-amber-300">教練檢視模式</p>
+                <p class="text-[11px] text-gray-400">自動排除未完成留空的球洞</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <select id="coach-student-filter" onchange="renderAnalytics()" class="bg-tiga-bg border border-tiga-border focus:border-tiga-orange rounded-xl px-4 py-2.5 text-sm font-bold text-white outline-none">
+                <option value="ALL">全部學員（平均）</option>
+              </select>
+              <button onclick="exportCSV(getFilteredRounds())" class="tap-btn bg-tiga-green/15 hover:bg-tiga-green/25 border border-tiga-green/40 text-tiga-green font-black text-xs px-3.5 py-2.5 rounded-xl flex items-center gap-1.5 shrink-0">
+                <i class="fa-solid fa-file-csv text-base"></i> 匯出 CSV
+              </button>
+            </div>
+          </div>
+
+          <div class="bg-gradient-to-r from-[#121d30] via-[#152238] to-[#1a1c2e] border border-tiga-border rounded-3xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-tiga-orange/20 text-tiga-orange border border-tiga-orange/30">美麗華球場 ・ 9洞日常訓練</span>
+              <h3 id="dash-title" class="text-xl sm:text-2xl font-black text-white mt-2">數據分析總覽</h3>
+              <p id="dash-subtitle" class="text-xs text-gray-400 font-semibold mt-0.5">累計 0 回合</p>
+            </div>
+            <div class="flex items-center gap-3">
+              <div class="bg-tiga-bg/90 border border-tiga-border rounded-2xl px-5 py-3 text-center">
+                <p class="text-[10px] font-bold text-gray-400 uppercase">換算 9 洞均桿</p>
+                <span id="kpi-avg-score" class="text-3xl font-black text-white tabular-nums">--</span>
+              </div>
+              <button id="student-export-btn" onclick="exportCSV(getFilteredRounds())" class="tap-btn bg-tiga-green/15 hover:bg-tiga-green/25 border border-tiga-green/40 text-tiga-green font-black text-xs px-4 py-3.5 rounded-2xl flex flex-col items-center gap-1">
+                <i class="fa-solid fa-file-csv text-lg"></i><span>匯出CSV</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+            <div class="bg-tiga-card border border-tiga-border rounded-2xl p-4">
+              <p class="text-xs font-bold text-gray-400 mb-1">球道命中率 (FIR)</p>
+              <p class="text-2xl sm:text-3xl font-black text-white tabular-nums"><span id="kpi-fir">0</span><span class="text-sm text-tiga-orange ml-0.5">%</span></p>
+            </div>
+            <div class="bg-tiga-card border border-tiga-border rounded-2xl p-4">
+              <p class="text-xs font-bold text-gray-400 mb-1">標準桿上果嶺 (GIR)</p>
+              <p class="text-2xl sm:text-3xl font-black text-white tabular-nums"><span id="kpi-gir">0</span><span class="text-sm text-tiga-green ml-0.5">%</span></p>
+            </div>
+            <div class="bg-tiga-card border border-tiga-border rounded-2xl p-4">
+              <p class="text-xs font-bold text-gray-400 mb-1">平均每洞推桿</p>
+              <p class="text-2xl sm:text-3xl font-black text-white tabular-nums"><span id="kpi-avg-putts">0.00</span></p>
+            </div>
+            <div class="bg-tiga-card border border-tiga-border rounded-2xl p-4">
+              <p class="text-xs font-bold text-gray-400 mb-1">救帕成功率 (Up & Down)</p>
+              <p class="text-2xl sm:text-3xl font-black text-tiga-blue tabular-nums"><span id="kpi-updown">0</span><span class="text-sm ml-0.5">%</span></p>
+            </div>
+            <div class="bg-tiga-card border border-tiga-border rounded-2xl p-4">
+              <p class="text-xs font-bold text-gray-400 mb-1">累計下水 / OB 次數</p>
+              <p class="text-xl sm:text-2xl font-black text-red-400 tabular-nums"><span id="kpi-water">0</span> 水 / <span id="kpi-ob">0</span> OB</p>
+            </div>
+            <div class="bg-tiga-card border border-tiga-border rounded-2xl p-4">
+              <p class="text-xs font-bold text-gray-400 mb-1">開球失誤方向分佈</p>
+              <div class="flex items-center gap-2 mt-1.5">
+                <span class="text-xs font-black text-amber-400">← <span id="kpi-miss-left">0</span></span>
+                <div class="flex-1 h-2.5 bg-tiga-bg rounded-full overflow-hidden flex">
+                  <div id="bar-miss-left" class="bg-amber-400 h-full" style="width: 50%"></div>
+                  <div id="bar-miss-right" class="bg-sky-400 h-full" style="width: 50%"></div>
+                </div>
+                <span class="text-xs font-black text-sky-400"><span id="kpi-miss-right">0</span> →</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div class="bg-tiga-card border border-tiga-border rounded-3xl p-5 shadow-xl">
+              <h4 class="text-base font-black text-white mb-1 flex items-center gap-2"><i class="fa-solid fa-chart-bar text-tiga-orange"></i> 桿數分佈統計</h4>
+              <p class="text-xs text-gray-400 mb-4">Birdie- / Par / Bogey / Double+</p>
+              <div class="relative h-60 w-full"><canvas id="scoreDistChart"></canvas></div>
+            </div>
+            <div class="bg-tiga-card border border-tiga-border rounded-3xl p-5 shadow-xl">
+              <h4 class="text-base font-black text-white mb-1 flex items-center gap-2"><i class="fa-solid fa-bullseye text-tiga-green"></i> 關鍵成功率 (%)</h4>
+              <p class="text-xs text-gray-400 mb-4">FIR / GIR / 救帕率</p>
+              <div class="relative h-60 w-full"><canvas id="ratesChart"></canvas></div>
+            </div>
+          </div>
+
+          <div id="coach-students-table-wrap" class="hidden bg-tiga-card border border-tiga-border rounded-3xl p-5 shadow-xl overflow-hidden">
+            <h4 class="text-base font-black text-white mb-3 flex items-center gap-2"><i class="fa-solid fa-users text-amber-400"></i> 學員列表總覽比較</h4>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-sm whitespace-nowrap">
+                <thead>
+                  <tr class="text-xs text-gray-400 border-b border-tiga-border">
+                    <th class="py-2.5 pr-4">學員</th>
+                    <th class="py-2.5 px-3 text-center">完成洞數</th>
+                    <th class="py-2.5 px-3 text-center">每洞均桿</th>
+                    <th class="py-2.5 px-3 text-center">FIR %</th>
+                    <th class="py-2.5 px-3 text-center">GIR %</th>
+                    <th class="py-2.5 px-3 text-center">每洞推桿</th>
+                    <th class="py-2.5 pl-3 text-right">操作</th>
+                  </tr>
+                </thead>
+                <tbody id="coach-students-tbody" class="divide-y divide-tiga-border/50 font-semibold"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 4: 歷史平均計算機 (NEW) ==================== -->
+        <section id="tab-average" class="tab-panel hidden space-y-5">
+          <div class="bg-tiga-card border border-tiga-border rounded-3xl p-5 shadow-xl space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-tiga-border">
+              <div>
+                <h3 class="text-lg sm:text-xl font-black text-white flex items-center gap-2">
+                  <i class="fa-solid fa-calculator text-tiga-orange"></i> 歷史平均計算機
+                </h3>
+                <p class="text-xs text-gray-400 mt-0.5">自由勾選下方歷史回合，系統即時計算總平均（自動排除未擊球留空洞）</p>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <button type="button" onclick="avgSelectAll(true)" class="tap-btn px-3.5 py-2 rounded-xl bg-tiga-orange/15 border border-tiga-orange/40 text-tiga-orange font-bold text-xs">全選</button>
+                <button type="button" onclick="avgSelectAll(false)" class="tap-btn px-3.5 py-2 rounded-xl bg-slate-800 border border-slate-600 text-gray-300 font-bold text-xs">清除</button>
+                <button type="button" onclick="exportSelectedAvgCSV()" class="tap-btn px-3.5 py-2 rounded-xl bg-tiga-green/15 border border-tiga-green/40 text-tiga-green font-bold text-xs"><i class="fa-solid fa-file-csv mr-1"></i>匯出所選</button>
+              </div>
+            </div>
+
+            <!-- 試算總覽 KPI 卡片 -->
+            <div class="grid grid-cols-2 lg:grid-cols-3 gap-3">
+              <div class="bg-tiga-bg border border-tiga-border rounded-2xl p-4">
+                <p class="text-[11px] font-bold text-gray-400">已選回合 / 完成洞數</p>
+                <p class="text-xl sm:text-2xl font-black text-white mt-1 tabular-nums"><span id="avg-sel-rounds">0</span> 回合 <span class="text-sm text-tiga-orange">/ <span id="avg-sel-holes">0</span> 洞</span></p>
+              </div>
+              <div class="bg-tiga-bg border border-tiga-border rounded-2xl p-4">
+                <p class="text-[11px] font-bold text-gray-400">平均每洞桿數（換算 9 洞）</p>
+                <p class="text-xl sm:text-2xl font-black text-white mt-1 tabular-nums"><span id="avg-per-hole">--</span> <span class="text-xs text-tiga-green font-bold">（<span id="avg-proj-9">--</span> 桿）</span></p>
+              </div>
+              <div class="bg-tiga-bg border border-tiga-border rounded-2xl p-4">
+                <p class="text-[11px] font-bold text-gray-400">總球道命中率 FIR%</p>
+                <p class="text-xl sm:text-2xl font-black text-tiga-orange mt-1 tabular-nums"><span id="avg-fir">0</span>%</p>
+                <p class="text-[11px] text-gray-400 font-semibold mt-0.5">偏左 <span id="avg-ml" class="text-amber-400">0</span> ｜ 偏右 <span id="avg-mr" class="text-sky-400">0</span></p>
+              </div>
+              <div class="bg-tiga-bg border border-tiga-border rounded-2xl p-4">
+                <p class="text-[11px] font-bold text-gray-400">總標準桿上果嶺 GIR%</p>
+                <p class="text-xl sm:text-2xl font-black text-tiga-green mt-1 tabular-nums"><span id="avg-gir">0</span>%</p>
+              </div>
+              <div class="bg-tiga-bg border border-tiga-border rounded-2xl p-4">
+                <p class="text-[11px] font-bold text-gray-400">平均每洞推桿 / 三推率</p>
+                <p class="text-xl sm:text-2xl font-black text-white mt-1 tabular-nums"><span id="avg-putts-hole">0.00</span> <span class="text-xs text-red-400 font-bold">（<span id="avg-3putt-pct">0</span>% 三推）</span></p>
+              </div>
+              <div class="bg-tiga-bg border border-tiga-border rounded-2xl p-4">
+                <p class="text-[11px] font-bold text-gray-400">救帕成功率 (Up & Down%)</p>
+                <p class="text-xl sm:text-2xl font-black text-tiga-blue mt-1 tabular-nums"><span id="avg-updown">0</span>%</p>
+              </div>
+            </div>
+
+            <!-- 所選回合趨勢比較圖表 -->
+            <div class="bg-tiga-bg border border-tiga-border rounded-2xl p-4">
+              <p class="text-xs font-bold text-gray-400 mb-3"><i class="fa-solid fa-chart-line text-tiga-green mr-1.5"></i>所選回合平均每洞桿數比較圖</p>
+              <div class="relative h-56 w-full"><canvas id="avgTrendChart"></canvas></div>
+            </div>
+          </div>
+
+          <!-- 勾選回合列表 -->
+          <div class="space-y-2.5">
+            <h4 class="text-sm font-black text-gray-300 px-1">勾選要納入計算的歷史回合：</h4>
+            <div id="avg-round-checklist" class="space-y-2.5"></div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 5: 歷史紀錄 ==================== -->
+        <section id="tab-history" class="tab-panel hidden space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="text-lg font-black text-white">歷史 9 洞回合紀錄</h3>
+              <p class="text-xs text-gray-400">未打完的回合會清楚標示完成洞數（如「完成 7/9 洞」）</p>
+            </div>
+            <button onclick="exportCSV(getAccessibleRounds())" class="tap-btn bg-tiga-green/15 hover:bg-tiga-green/25 border border-tiga-green/40 text-tiga-green font-bold text-xs px-4 py-2.5 rounded-2xl flex items-center gap-1.5">
+              <i class="fa-solid fa-download"></i> 匯出 CSV
+            </button>
+          </div>
+          <div id="history-list" class="space-y-3"></div>
+        </section>
+
+      </main>
+    </div>
+
+    <!-- 手機版底部導覽欄 (5 分頁) -->
+    <nav class="md:hidden fixed bottom-0 inset-x-0 bg-tiga-card/95 backdrop-blur-lg border-t border-tiga-border z-30 px-1 pt-2 mobile-safe-nav flex items-center justify-around">
+      <button data-tab="setup" class="nav-btn-mobile flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl text-gray-400"><i class="fa-solid fa-golf-ball-tee text-base"></i><span class="text-[10px] font-bold">新回合</span></button>
+      <button data-tab="scoring" class="nav-btn-mobile flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl text-gray-400"><i class="fa-solid fa-table-cells text-base"></i><span class="text-[10px] font-bold">記分</span></button>
+      <button data-tab="analytics" class="nav-btn-mobile flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl text-tiga-orange"><i class="fa-solid fa-chart-column text-base"></i><span class="text-[10px] font-bold">總覽</span></button>
+      <button data-tab="average" class="nav-btn-mobile flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl text-gray-400"><i class="fa-solid fa-calculator text-base"></i><span class="text-[10px] font-bold">均桿</span></button>
+      <button data-tab="history" class="nav-btn-mobile flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl text-gray-400"><i class="fa-solid fa-clock-rotate-left text-base"></i><span class="text-[10px] font-bold">歷史</span></button>
+    </nav>
+  </div>
+
+  <!-- Toast 通知 -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    // =========================================================================
+    // 常數設定：美麗華四區標準桿 (Par 36) & 球桿號數陣列
+    // =========================================================================
+    const COURSE_NAME = '美麗華高爾夫鄉村俱樂部';
+    const COURSE_PARS = {
+      East:  [4, 3, 4, 5, 4, 4, 3, 5, 4],
+      West:  [4, 4, 5, 4, 3, 4, 4, 3, 5],
+      South: [4, 3, 5, 4, 4, 3, 4, 4, 5],
+      North: [4, 5, 3, 4, 4, 5, 3, 4, 4],
+    };
+    const ZONE_LABELS = { East: '東區', West: '西區', South: '南區', North: '北區' };
+
+    const TEE_CLUBS = ['1W', '3W', '5W', '7W', '3H', '4H', '4I', '5I', '6I', '7I', '8I', '9I', 'PW', 'AW', 'SW', 'LW'];
+    const APPROACH_CLUBS = ['3W', '5W', '7W', '3H', '4H', '4I', '5I', '6I', '7I', '8I', '9I', 'PW', 'AW', 'GW', 'SW', 'LW'];
+
+    const STORAGE_USERS_KEY = 'tiga_way_miramar_users_v2';
+    const STORAGE_ROUNDS_KEY = 'tiga_way_miramar_rounds_v2';
+    const STORAGE_SESSION_KEY = 'tiga_way_miramar_session_v2';
+    const TIGA_GAS_URL = 'https://script.google.com/macros/s/AKfycbzLVGh0qj1x__DVpRXuGrEq858efguzTwJLYVcUQUKKVAxznldLkYkhlMlnLkqgSGgK/exec';
+
+    // 上傳單筆回合至 Google Sheet (保留 localStorage 作為離線備援)
+    async function syncRoundToCloud(round) {
+      if (!round || !TIGA_GAS_URL) return;
+      const done = round.holes.filter(isHolePlayed).length;
+      const stats = aggregateStats([round]);
+      const payload = {
+        id: round.id,
+        username: round.studentUsername || currentUser?.username || '',
+        studentName: round.studentName || currentUser?.name || '',
+        playDate: round.date,
+        courseArea: round.zone,
+        teeColor: round.tee,
+        completedHoles: done,
+        totalScore: done > 0 ? round.holes.filter(isHolePlayed).reduce((a, h) => a + Number(h.score), 0) : '',
+        toPar: done > 0 ? round.holes.filter(isHolePlayed).reduce((a, h) => a + (Number(h.score) - Number(h.par)), 0) : '',
+        firPct: stats.firPct,
+        girPct: stats.girPct,
+        totalPutts: done > 0 ? round.holes.filter(isHolePlayed).reduce((a, h) => a + Number(h.putts || 0), 0) : '',
+        holes: round.holes
+      };
+      try {
+        await fetch(TIGA_GAS_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+      } catch (err) {
+        console.warn('雲端同步暫時失敗，已保留於手機本機：', err);
+      }
+    }
+
+    // 從 Google Sheet 拉取雲端回合並與本機去重合併
+    async function fetchRoundsFromCloud() {
+      if (!TIGA_GAS_URL) return;
+      try {
+        const res = await fetch(`${TIGA_GAS_URL}?t=${Date.now()}`, { method: 'GET' });
+        const data = await res.json();
+        if (!data || data.status !== 'ok' || !Array.isArray(data.rounds)) return;
+        const map = new Map();
+        rounds.forEach(r => { if (r && r.id) map.set(r.id, r); });
+        data.rounds.forEach(cr => {
+          if (!cr || !cr.id) return;
+          const mapped = {
+            id: cr.id,
+            studentUsername: cr.username || cr.studentUsername || '',
+            studentName: cr.studentName || '',
+            date: cr.date || '',
+            zone: cr.course || cr.zone || 'East',
+            tee: cr.tee || '白梯',
+            finishedEarly: (cr.completedHoles || 0) < 9,
+            holes: Array.isArray(cr.holes) && cr.holes.length === 9 ? cr.holes : []
+          };
+          if (mapped.holes.length === 9) map.set(mapped.id, mapped);
+        });
+        rounds = Array.from(map.values()).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+        saveRounds();
+        if (currentUser) {
+          selectedAvgRoundIds = new Set(getAccessibleRounds().map(r => r.id));
+          renderAnalytics();
+        }
+      } catch (err) {
+        console.warn('讀取雲端資料失敗，改用本機快取：', err);
+      }
+    }
+
+
+    
+    // 從 Google Sheet (TIGA_Users) 拉取最新學員花名冊
+    async function fetchUsersFromCloud() {
+      if (!TIGA_GAS_URL) return;
+      try {
+        const res = await fetch(`${TIGA_GAS_URL}?type=users&t=${Date.now()}`, { method: 'GET' });
+        const data = await res.json();
+        if (!data || data.status !== 'ok' || !Array.isArray(data.users) || !data.users.length) return;
+        users = data.users
+          .filter(cu => cu && cu.username)
+          .map(cu => ({
+            username: cu.username.toLowerCase(),
+            password: String(cu.password || ''),
+            name: cu.name || cu.username,
+            role: cu.role || 'student'
+          }));
+        saveUsers();
+        if (currentUser) {
+          const freshMe = users.find(u => u.username === currentUser.username);
+          if (freshMe) { currentUser = freshMe; updateUserUI(); }
+          populateCoachDropdowns();
+        }
+      } catch (err) {
+        console.warn('讀取雲端帳號清單失敗，改用本機快取：', err);
+      }
+    }
+
+    // 註冊新學員時同步寫入 Google Sheet (TIGA_Users)
+    async function registerUserToCloud(newUser) {
+      if (!newUser || !TIGA_GAS_URL) return;
+      try {
+        await fetch(TIGA_GAS_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'register_user',
+            username: newUser.username,
+            password: newUser.password,
+            name: newUser.name
+          })
+        });
+      } catch (err) {
+        console.warn('註冊資料同步雲端失敗，已保留於本機：', err);
+      }
+    }
+
+    const DEFAULT_USERS = [
+      { username: 'coach', password: 'tiga', name: '總教練', role: 'coach' },
+      { username: 'makayla', password: '1234', name: '吳沛璇 Makayla', role: 'student' },
+      { username: 'ken', password: '1234', name: '林牧寬 Ken', role: 'student' },
+      { username: 'max', password: '1234', name: '王玉翰 Max', role: 'student' },
+    ];
+
+    // 建立單洞空白物件（未擊球留空）
+    function createEmptyHole(holeNum, par) {
+      return {
+        hole: holeNum, par,
+        score: null, putts: null,
+        fir: par === 3 ? 'N/A' : null,
+        teeClub: null, approachClub: null,
+        water: false, ob: false,
+        gir: null, approachYds: null, firstPuttFt: null,
+        upAndDown: false, sandSave: false, note: ''
+      };
+    }
+
+    function buildSampleHoles(zone, playedCount, offsets, puttsArr, firsArr, girsArr, teeClubs, appClubs, waters, obs) {
+      const pars = COURSE_PARS[zone];
+      return pars.map((par, i) => {
+        if (i >= playedCount) return createEmptyHole(i + 1, par);
+        return {
+          hole: i + 1, par,
+          score: par + offsets[i],
+          putts: puttsArr[i],
+          fir: par === 3 ? 'N/A' : firsArr[i],
+          teeClub: teeClubs[i],
+          approachClub: appClubs[i],
+          water: waters[i] === 1,
+          ob: obs[i] === 1,
+          gir: girsArr[i],
+          approachYds: par === 3 ? 145 : (par === 5 ? 95 : 130),
+          firstPuttFt: puttsArr[i] === 1 ? 6 : (puttsArr[i] >= 3 ? 32 : 16),
+          upAndDown: girsArr[i] === 'X' && offsets[i] <= 0,
+          sandSave: false, note: ''
+        };
+      });
+    }
+
+    function createDemoRounds() {
+      return [
+        {
+          id: 'r-makayla-1', studentUsername: 'makayla', studentName: '吳沛璇 Makayla',
+          date: '2026-12-26', zone: 'East', tee: '紅梯', finishedEarly: false,
+          holes: buildSampleHoles('East', 9, [0,1,0,-1,0,0,1,0,0], [2,2,2,1,1,2,2,2,2],
+            ['O','XL','N/A','O','O','N/A','XR','O','O'], ['O','X','O','O','X','O','X','O','O'],
+            ['1W','1W','7I','1W','1W','8I','3W','1W','1W'], ['8I','PW','短切','SW','AW','9I','7I','PW','8I'],
+            [0,0,0,0,0,0,0,0,0], [0,0,0,0,0,0,0,0,0])
+        },
+        {
+          id: 'r-makayla-2', studentUsername: 'makayla', studentName: '吳沛璇 Makayla',
+          date: '2026-12-21', zone: 'West', tee: '紅梯', finishedEarly: true, // 範例：提前結束 7/9 洞
+          holes: buildSampleHoles('West', 7, [0,0,1,0,1,0,0,0,0], [2,2,2,1,3,2,2,0,0],
+            ['O','O','N/A','XL','O','N/A','O','',''], ['O','O','X','X','O','O','O','',''],
+            ['1W','1W','6I','1W','3W','7I','1W','',''], ['9I','AW','短切','PW','7I','8I','SW','',''],
+            [0,0,0,0,0,0,0,0,0], [0,0,0,0,0,0,0,0,0])
+        },
+        {
+          id: 'r-ken-1', studentUsername: 'ken', studentName: '林牧寬 Ken',
+          date: '2026-12-25', zone: 'South', tee: '白梯', finishedEarly: false,
+          holes: buildSampleHoles('South', 9, [0,0,1,0,2,0,1,0,0], [2,1,2,2,2,2,3,2,1],
+            ['O','N/A','XR','O','XR','N/A','XL','O','O'], ['O','X','X','O','X','O','O','O','O'],
+            ['1W','7I','1W','1W','1W','8I','3W','1W','1W'], ['8I','短切','PW','AW','7I','9I','6I','SW','PW'],
+            [0,0,0,0,1,0,0,0,0], [0,0,0,0,0,0,0,0,0])
+        },
+        {
+          id: 'r-max-1', studentUsername: 'max', studentName: '王玉翰 Max',
+          date: '2026-12-24', zone: 'North', tee: '白梯', finishedEarly: false,
+          holes: buildSampleHoles('North', 9, [1,0,0,1,0,2,0,1,0], [2,2,2,2,1,2,2,3,2],
+            ['XL','O','O','N/A','O','XL','N/A','XR','O'], ['X','O','O','X','X','X','O','O','O'],
+            ['1W','1W','1W','7I','3H','1W','8I','1W','3W'], ['7I','9I','SW','短切','PW','6I','9I','8I','PW'],
+            [0,0,0,0,0,0,0,0,0], [0,0,0,0,0,1,0,0,0])
+        }
+      ];
+    }
+
+    // =========================================================================
+    // 狀態管理
+    // =========================================================================
+    let users = [], rounds = [], currentUser = null;
+    let currentRoundId = null, currentHoleIndex = 0;
+    let selectedAvgRoundIds = new Set();
+    let scoreChart = null, ratesChart = null, avgTrendChart = null;
+
+    function loadAllData() {
+      try {
+        users = JSON.parse(localStorage.getItem(STORAGE_USERS_KEY)) || DEFAULT_USERS;
+        if (!Array.isArray(users) || !users.length) users = DEFAULT_USERS;
+        rounds = JSON.parse(localStorage.getItem(STORAGE_ROUNDS_KEY)) || createDemoRounds();
+        if (!Array.isArray(rounds) || !rounds.length) rounds = createDemoRounds();
+        saveUsers(); saveRounds();
+        const saved = localStorage.getItem(STORAGE_SESSION_KEY);
+        if (saved) currentUser = users.find(u => u.username === JSON.parse(saved).username) || null;
+      } catch (e) {
+        users = DEFAULT_USERS; rounds = createDemoRounds();
+      }
+    }
+    function saveUsers() { localStorage.setItem(STORAGE_USERS_KEY, JSON.stringify(users)); }
+    function saveRounds() { localStorage.setItem(STORAGE_ROUNDS_KEY, JSON.stringify(rounds)); }
+
+    function getAccessibleRounds() {
+      if (!currentUser) return [];
+      return currentUser.role === 'coach' ? rounds : rounds.filter(r => r.studentUsername === currentUser.username);
+    }
+    function getCurrentRound() {
+      const list = getAccessibleRounds();
+      return list.find(r => r.id === currentRoundId) || list[0] || null;
+    }
+    function isHolePlayed(h) { return h && h.score !== null && h.score !== undefined && h.score !== ''; }
+    function countPlayedHoles(r) { return r.holes.filter(isHolePlayed).length; }
+
+    // =========================================================================
+    // 登入 / 註冊
+    // =========================================================================
+    function switchAuthMode(mode) {
+      const isLogin = mode === 'login';
+      document.getElementById('login-form').classList.toggle('hidden', !isLogin);
+      document.getElementById('register-form').classList.toggle('hidden', isLogin);
+      document.getElementById('auth-tab-login').className = isLogin ? 'py-2.5 rounded-xl text-sm font-black bg-tiga-orange text-white' : 'py-2.5 rounded-xl text-sm font-bold text-gray-400';
+      document.getElementById('auth-tab-register').className = !isLogin ? 'py-2.5 rounded-xl text-sm font-black bg-tiga-green text-slate-950' : 'py-2.5 rounded-xl text-sm font-bold text-gray-400';
+    }
+    function quickLogin(username) {
+      const u = users.find(x => x.username === username);
+      if (u) completeLogin(u);
+    }
+    function completeLogin(user) {
+      currentUser = user;
+      localStorage.setItem(STORAGE_SESSION_KEY, JSON.stringify({ username: user.username }));
+      const acc = getAccessibleRounds();
+      currentRoundId = acc[0]?.id || null;
+      currentHoleIndex = 0;
+      selectedAvgRoundIds = new Set(acc.map(r => r.id));
+
+      document.getElementById('auth-screen').classList.add('hidden');
+      document.getElementById('app-shell').classList.remove('hidden');
+      updateUserUI();
+      populateCoachDropdowns();
+      renderSetupParPreview();
+      switchTab('analytics');
+      showToast(`歡迎回來，${user.name}！`, 'success');
+      fetchUsersFromCloud();
+      fetchRoundsFromCloud();
+    }
+    function logout() {
+      currentUser = null;
+      localStorage.removeItem(STORAGE_SESSION_KEY);
+      document.getElementById('app-shell').classList.add('hidden');
+      document.getElementById('auth-screen').classList.remove('hidden');
+    }
+    function updateUserUI() {
+      const isCoach = currentUser.role === 'coach';
+      const badgeText = isCoach ? '教練權限' : '學員';
+      const badgeClass = isCoach ? 'px-2 py-0.5 rounded-md text-[10px] font-black bg-amber-500/20 text-amber-300 border border-amber-400/30' : 'px-2 py-0.5 rounded-md text-[10px] font-black bg-tiga-green/20 text-tiga-green';
+      document.getElementById('sidebar-user-name').textContent = currentUser.name;
+      document.getElementById('header-user-name').textContent = currentUser.name;
+      document.getElementById('sidebar-role-badge').textContent = badgeText;
+      document.getElementById('sidebar-role-badge').className = badgeClass + ' inline-block mb-1';
+      document.getElementById('header-role-badge').textContent = badgeText;
+      document.getElementById('header-role-badge').className = badgeClass;
+      document.getElementById('coach-filter-bar').classList.toggle('hidden', !isCoach);
+      document.getElementById('coach-students-table-wrap').classList.toggle('hidden', !isCoach);
+      document.getElementById('student-export-btn').classList.toggle('hidden', isCoach);
+      document.getElementById('setup-player-select').classList.toggle('hidden', !isCoach);
+      document.getElementById('setup-player-readonly').classList.toggle('hidden', isCoach);
+      document.getElementById('setup-player-readonly-name').textContent = currentUser.name;
+    }
+    function populateCoachDropdowns() {
+      const students = users.filter(u => u.role === 'student');
+      const filterEl = document.getElementById('coach-student-filter');
+      filterEl.innerHTML = `<option value="ALL">全部學員（平均）</option>` + students.map(s => `<option value="${s.username}">${s.name}</option>`).join('');
+      document.getElementById('setup-player-select').innerHTML = students.map(s => `<option value="${s.username}">${s.name}</option>`).join('');
+    }
+
+    // =========================================================================
+    // 頁籤切換
+    // =========================================================================
+    const TAB_TITLES = { setup: '開始新 9 洞', scoring: '逐洞實戰記分', analytics: '數據總覽', average: '歷史平均計算機', history: '歷史紀錄' };
+    function scrollToTopSmooth() {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      const anchor = document.getElementById('scoring-top-anchor');
+      if (anchor) anchor.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+      document.getElementById('header-title').textContent = TAB_TITLES[tabId] || 'TIGA WAY';
+      document.querySelectorAll('#desktop-nav .nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === tabId;
+        btn.className = active
+          ? 'nav-btn w-full flex items-center gap-3.5 px-4 py-3 rounded-2xl text-sm font-black bg-tiga-orange/15 text-tiga-orange border border-tiga-orange/30'
+          : 'nav-btn w-full flex items-center gap-3.5 px-4 py-3 rounded-2xl text-sm font-bold text-gray-400 hover:text-white hover:bg-white/5 border border-transparent';
+      });
+      document.querySelectorAll('.nav-btn-mobile').forEach(btn => {
+        const active = btn.dataset.tab === tabId;
+        btn.classList.toggle('text-tiga-orange', active);
+        btn.classList.toggle('text-gray-400', !active);
+      });
+      cancelFinishEarly();
+      if (tabId === 'scoring') {
+        if (!getCurrentRound()) { showToast('請先建立新回合', 'error'); switchTab('setup'); return; }
+        renderHoleSelectorBar(); renderCurrentHoleEditor();
+      } else if (tabId === 'analytics') renderAnalytics();
+      else if (tabId === 'average') renderHistoricalAverage();
+      else if (tabId === 'history') renderHistory();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderSetupParPreview() {
+      const zone = document.getElementById('setup-zone').value;
+      const pars = COURSE_PARS[zone] || COURSE_PARS.East;
+      document.getElementById('setup-zone-label').textContent = `${ZONE_LABELS[zone]} (${zone}) ・ Par ${pars.reduce((a,b)=>a+b,0)}`;
+      document.getElementById('setup-par-preview').innerHTML = pars.map((p, i) => `
+        <div class="bg-tiga-card border border-tiga-border rounded-lg py-1.5">
+          <div class="text-[9px] text-gray-500 font-bold">H${i+1}</div>
+          <div class="text-sm font-black ${p===3?'text-sky-400':(p===5?'text-tiga-orange':'text-white')}">${p}</div>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================================
+    // 球桿號數網格渲染 & 逐洞記分
+    // =========================================================================
+    function renderClubGrids() {
+      document.getElementById('tee-club-grid').innerHTML = TEE_CLUBS.map(c => `
+        <button type="button" onclick="setHoleProp('teeClub', '${c}')" data-tclub="${c}" class="tclub-btn tap-btn py-2.5 rounded-xl text-xs font-black border border-tiga-border bg-tiga-card text-gray-400 transition-all">${c}</button>
+      `).join('');
+      document.getElementById('approach-club-grid').innerHTML = APPROACH_CLUBS.map(c => `
+        <button type="button" onclick="setHoleProp('approachClub', '${c}')" data-aclub="${c}" class="aclub-btn tap-btn py-2.5 rounded-xl text-xs font-black border border-tiga-border bg-tiga-card text-gray-400 transition-all">${c}</button>
+      `).join('');
+    }
+
+    function ensureHoleInitialized(h) {
+      if (!isHolePlayed(h)) {
+        h.score = h.par;
+        h.putts = 2;
+        if (h.par !== 3 && !h.fir) h.fir = 'O';
+        if (!h.gir) h.gir = 'O';
+      }
+    }
+
+    function activateCurrentHole() {
+      const h = getCurrentRound().holes[currentHoleIndex];
+      ensureHoleInitialized(h);
+      saveRounds(); renderHoleSelectorBar(); renderCurrentHoleEditor();
+    }
+
+    function renderHoleSelectorBar() {
+      const r = getCurrentRound();
+      if (!r) return;
+      document.getElementById('hole-selector-bar').innerHTML = r.holes.map((h, idx) => {
+        const active = idx === currentHoleIndex;
+        const played = isHolePlayed(h);
+        const diff = played ? h.score - h.par : 0;
+        const dot = !played ? 'bg-slate-700' : (diff <= -1 ? 'bg-tiga-green' : (diff === 1 ? 'bg-amber-400' : (diff >= 2 ? 'bg-red-500' : 'bg-slate-500')));
+        return `
+          <button type="button" onclick="selectHole(${idx})"
+            class="tap-btn rounded-xl py-2 flex flex-col items-center justify-center border font-black transition-all ${
+              active ? 'bg-tiga-orange border-tiga-orange text-white shadow-lg' : 'bg-tiga-bg border-tiga-border text-gray-300'
+            }">
+            <span class="text-[9px] opacity-80 leading-none">H${h.hole}</span>
+            <span class="text-sm leading-none mt-1 tabular-nums">${played ? h.score : '-'}</span>
+            <span class="w-1.5 h-1.5 rounded-full mt-1 ${active ? 'bg-white' : dot}"></span>
+          </button>
+        `;
+      }).join('');
+      document.getElementById('scoring-progress-bar').style.width = `${Math.round(((currentHoleIndex + 1) / 9) * 100)}%`;
+    }
+
+    function renderCurrentHoleEditor() {
+      const r = getCurrentRound();
+      const h = r.holes[currentHoleIndex];
+      const played = isHolePlayed(h);
+
+      document.getElementById('scoring-banner-title').textContent = `目前洞號：第 ${h.hole} 洞 ｜ 美麗華 ${ZONE_LABELS[r.zone]} ｜ Par ${h.par}`;
+      document.getElementById('scoring-banner-sub').textContent = `學員：${r.studentName} ・ ${r.tee} ・ 已完成 ${countPlayedHoles(r)}/9 洞`;
+      document.getElementById('cur-hole-par-badge').textContent = `Par ${h.par}`;
+      document.getElementById('unplayed-banner').classList.toggle('hidden', played);
+
+      document.getElementById('cur-hole-score').textContent = played ? h.score : '-';
+      document.getElementById('cur-hole-putts').textContent = played ? (h.putts ?? 0) : '-';
+      document.getElementById('cur-hole-approach').value = h.approachYds ?? '';
+      document.getElementById('cur-hole-first-putt').value = h.firstPuttFt ?? '';
+      document.getElementById('cur-hole-note').value = h.note || '';
+      document.getElementById('cur-tee-club-label').textContent = h.teeClub || '未選';
+      document.getElementById('cur-approach-club-label').textContent = h.approachClub || '未選';
+
+      const tagEl = document.getElementById('cur-hole-score-tag');
+      if (!played) { tagEl.textContent = '未擊球 / 留空'; tagEl.className = 'px-3 py-1 rounded-full text-xs font-black bg-slate-800 text-gray-400'; }
+      else {
+        const diff = h.score - h.par;
+        if (diff <= -2) { tagEl.textContent = 'Eagle! 🦅'; tagEl.className = 'px-3 py-1 rounded-full text-xs font-black bg-emerald-400/20 text-emerald-300'; }
+        else if (diff === -1) { tagEl.textContent = 'Birdie 抓鳥'; tagEl.className = 'px-3 py-1 rounded-full text-xs font-black bg-tiga-green/20 text-tiga-green'; }
+        else if (diff === 0) { tagEl.textContent = 'Par 帕'; tagEl.className = 'px-3 py-1 rounded-full text-xs font-black bg-white/10 text-gray-200'; }
+        else if (diff === 1) { tagEl.textContent = 'Bogey 柏忌'; tagEl.className = 'px-3 py-1 rounded-full text-xs font-black bg-amber-500/20 text-amber-400'; }
+        else { tagEl.textContent = `+${diff} Double+`; tagEl.className = 'px-3 py-1 rounded-full text-xs font-black bg-red-500/20 text-red-400'; }
+      }
+
+      const isPar3 = h.par === 3;
+      document.getElementById('fir-par3-lock').classList.toggle('hidden', !isPar3);
+      document.getElementById('fir-buttons-wrap').classList.toggle('hidden', isPar3);
+      document.getElementById('fir-par3-notice').classList.toggle('hidden', !isPar3);
+
+      document.querySelectorAll('.fir-btn').forEach(btn => {
+        const v = btn.dataset.fir, active = h.fir === v;
+        btn.className = active
+          ? `fir-btn tap-btn py-3.5 rounded-xl font-black text-sm border ${v==='O'?'bg-tiga-green/20 border-tiga-green text-tiga-green':'bg-amber-500/20 border-amber-400 text-amber-300'}`
+          : 'fir-btn tap-btn py-3.5 rounded-xl font-black text-sm border border-tiga-border bg-tiga-card text-gray-400';
+      });
+      document.querySelectorAll('.tclub-btn').forEach(btn => {
+        const active = h.teeClub === btn.dataset.tclub;
+        btn.className = active
+          ? 'tclub-btn tap-btn py-2.5 rounded-xl text-xs font-black border bg-sky-500/20 border-sky-400 text-sky-300'
+          : 'tclub-btn tap-btn py-2.5 rounded-xl text-xs font-black border border-tiga-border bg-tiga-card text-gray-400';
+      });
+      document.querySelectorAll('.aclub-btn').forEach(btn => {
+        const active = h.approachClub === btn.dataset.aclub;
+        btn.className = active
+          ? 'aclub-btn tap-btn py-2.5 rounded-xl text-xs font-black border bg-tiga-green/20 border-tiga-green text-tiga-green'
+          : 'aclub-btn tap-btn py-2.5 rounded-xl text-xs font-black border border-tiga-border bg-tiga-card text-gray-400';
+      });
+      document.querySelectorAll('.gir-btn').forEach(btn => {
+        const v = btn.dataset.gir, active = h.gir === v;
+        btn.className = active
+          ? `gir-btn tap-btn py-3.5 rounded-xl font-black text-sm border ${v==='O'?'bg-tiga-green/20 border-tiga-green text-tiga-green':'bg-red-500/20 border-red-400 text-red-300'}`
+          : 'gir-btn tap-btn py-3.5 rounded-xl font-black text-sm border border-tiga-border bg-tiga-card text-gray-400';
+      });
+      const ts = (el, active, cls) => {
+        el.className = active
+          ? `tap-btn py-3.5 px-3 rounded-2xl border font-black text-xs sm:text-sm flex items-center justify-center gap-2 ${cls}`
+          : 'tap-btn py-3.5 px-3 rounded-2xl border border-tiga-border bg-tiga-bg text-gray-400 font-black text-xs sm:text-sm flex items-center justify-center gap-2';
+      };
+      ts(document.getElementById('btn-water'), !!h.water, 'border-sky-400 bg-sky-500/20 text-sky-300');
+      ts(document.getElementById('btn-ob'), !!h.ob, 'border-red-400 bg-red-500/20 text-red-300');
+      ts(document.getElementById('btn-updown'), !!h.upAndDown, 'border-tiga-green bg-tiga-green/20 text-tiga-green');
+      ts(document.getElementById('btn-sandsave'), !!h.sandSave, 'border-amber-400 bg-amber-500/20 text-amber-300');
+
+      document.getElementById('btn-next-hole').innerHTML = currentHoleIndex >= 8
+        ? '<i class="fa-solid fa-check"></i> 完成' : '<span>下一洞</span> <i class="fa-solid fa-chevron-right"></i>';
+    }
+
+    function selectHole(idx) { currentHoleIndex = idx; cancelFinishEarly(); renderHoleSelectorBar(); renderCurrentHoleEditor(); scrollToTopSmooth(); }
+    function prevHole() { if (currentHoleIndex > 0) selectHole(currentHoleIndex - 1); }
+    function nextHole() {
+      if (currentHoleIndex < 8) selectHole(currentHoleIndex + 1);
+      else { saveRounds(); syncRoundToCloud(getCurrentRound()); showToast('已完成本回合紀錄並同步至雲端！', 'success'); switchTab('analytics'); }
+    }
+    function requestFinishEarly() {
+      document.getElementById('finish-early-confirm-box').classList.remove('hidden');
+      document.getElementById('finish-early-confirm-box').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    function cancelFinishEarly() { document.getElementById('finish-early-confirm-box').classList.add('hidden'); }
+    function confirmFinishEarly() {
+      const r = getCurrentRound();
+      r.finishedEarly = true;
+      // 保留已記錄洞，未打洞自動保持 null 留空
+      saveRounds();
+      syncRoundToCloud(r);
+      cancelFinishEarly();
+      const done = countPlayedHoles(r);
+      showToast(`已結束擊球並儲存（完成 ${done}/9 洞，其餘自動留空）`, 'success');
+      switchTab('analytics');
+    }
+
+    function adjustHoleField(field, delta) {
+      const h = getCurrentRound().holes[currentHoleIndex];
+      ensureHoleInitialized(h);
+      const min = field === 'score' ? 1 : 0;
+      h[field] = Math.max(min, Math.min(15, (h[field] || 0) + delta));
+      saveRounds(); renderHoleSelectorBar(); renderCurrentHoleEditor();
+    }
+    function setHoleProp(prop, val) {
+      const h = getCurrentRound().holes[currentHoleIndex];
+      ensureHoleInitialized(h);
+      h[prop] = val;
+      saveRounds(); renderHoleSelectorBar(); renderCurrentHoleEditor();
+    }
+    function setHoleNumeric(prop, val) {
+      const h = getCurrentRound().holes[currentHoleIndex];
+      h[prop] = val === '' ? null : Number(val);
+      saveRounds();
+    }
+    function quickSetDist(prop, val, id) { document.getElementById(id).value = val; setHoleNumeric(prop, val); }
+    function setHoleText(prop, val) { getCurrentRound().holes[currentHoleIndex][prop] = val; saveRounds(); }
+    function toggleHoleBool(prop) {
+      const h = getCurrentRound().holes[currentHoleIndex];
+      ensureHoleInitialized(h);
+      h[prop] = !h[prop];
+      saveRounds(); renderCurrentHoleEditor();
+    }
+
+    // =========================================================================
+    // 核心統計計算 (嚴格排除 null / 未擊球留空洞)
+    // =========================================================================
+    function aggregateStats(roundList) {
+      let playedHoles = 0, totalScore = 0, totalPutts = 0, threePutts = 0;
+      let firOpps = 0, firHits = 0, missLeft = 0, missRight = 0;
+      let girOpps = 0, girHits = 0, udOpps = 0, udHits = 0;
+      let water = 0, ob = 0, birdie = 0, par = 0, bogey = 0, dbl = 0;
+
+      roundList.forEach(r => {
+        r.holes.forEach(h => {
+          if (!isHolePlayed(h)) return; // 嚴格排除未打洞
+          playedHoles++;
+          totalScore += Number(h.score);
+          const p = Number(h.putts ?? 0);
+          totalPutts += p;
+          if (p >= 3) threePutts++;
+          if (h.water) water++;
+          if (h.ob) ob++;
+          if (h.par !== 3 && h.fir) {
+            firOpps++;
+            if (h.fir === 'O') firHits++;
+            else if (h.fir === 'XL') missLeft++;
+            else if (h.fir === 'XR') missRight++;
+          }
+          if (h.gir) {
+            girOpps++;
+            if (h.gir === 'O') girHits++;
+            else { udOpps++; if (h.upAndDown) udHits++; }
+          }
+          const diff = h.score - h.par;
+          if (diff <= -1) birdie++; else if (diff === 0) par++; else if (diff === 1) bogey++; else dbl++;
+        });
+      });
+
+      const avgPerHole = playedHoles ? (totalScore / playedHoles) : null;
+      return {
+        roundCount: roundList.length, playedHoles,
+        avgPerHole: avgPerHole !== null ? avgPerHole.toFixed(2) : '--',
+        proj9: avgPerHole !== null ? (avgPerHole * 9).toFixed(1) : '--',
+        avgPuttsPerHole: playedHoles ? (totalPutts / playedHoles).toFixed(2) : '0.00',
+        threePuttPct: playedHoles ? Math.round((threePutts / playedHoles) * 100) : 0,
+        firPct: firOpps ? Math.round((firHits / firOpps) * 100) : 0,
+        girPct: girOpps ? Math.round((girHits / girOpps) * 100) : 0,
+        upDownPct: udOpps ? Math.round((udHits / udOpps) * 100) : 0,
+        water, ob, missLeft, missRight, birdie, par, bogey, dbl
+      };
+    }
+
+    function getFilteredRounds() {
+      const base = getAccessibleRounds();
+      if (currentUser.role === 'coach') {
+        const sel = document.getElementById('coach-student-filter').value;
+        if (sel && sel !== 'ALL') return base.filter(r => r.studentUsername === sel);
+      }
+      return base;
+    }
+
+    function renderAnalytics() {
+      const list = getFilteredRounds();
+      const s = aggregateStats(list);
+      const isCoach = currentUser.role === 'coach';
+      const fVal = isCoach ? document.getElementById('coach-student-filter').value : currentUser.username;
+
+      document.getElementById('dash-title').textContent = (isCoach && fVal === 'ALL') ? '全體學員平均數據' : `${(users.find(u=>u.username===fVal)?.name || currentUser.name)} 的訓練數據`;
+      document.getElementById('dash-subtitle').textContent = `美麗華球場 ・ ${s.roundCount} 回合（有效計算 ${s.playedHoles} 洞，已排除留空洞）`;
+      document.getElementById('kpi-avg-score').textContent = s.proj9;
+      document.getElementById('kpi-fir').textContent = s.firPct;
+      document.getElementById('kpi-gir').textContent = s.girPct;
+      document.getElementById('kpi-avg-putts').textContent = s.avgPuttsPerHole;
+      document.getElementById('kpi-updown').textContent = s.upDownPct;
+      document.getElementById('kpi-water').textContent = s.water;
+      document.getElementById('kpi-ob').textContent = s.ob;
+      document.getElementById('kpi-miss-left').textContent = s.missLeft;
+      document.getElementById('kpi-miss-right').textContent = s.missRight;
+      const mt = s.missLeft + s.missRight || 1;
+      document.getElementById('bar-miss-left').style.width = `${(s.missLeft/mt)*100}%`;
+      document.getElementById('bar-miss-right').style.width = `${(s.missRight/mt)*100}%`;
+
+      if (scoreChart) scoreChart.destroy();
+      scoreChart = new Chart(document.getElementById('scoreDistChart').getContext('2d'), {
+        type: 'bar',
+        data: { labels: ['Birdie-','Par','Bogey','Double+'], datasets: [{ data: [s.birdie,s.par,s.bogey,s.dbl], backgroundColor: ['#22c55e','#38bdf8','#f59e0b','#ef4444'], borderRadius: 10, maxBarThickness: 54 }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false }, ticks: { color: '#cbd5e1', font: { weight: 'bold' } } }, y: { beginAtZero: true, ticks: { color: '#94a3b8', stepSize: 2 }, grid: { color: 'rgba(255,255,255,0.06)' } } } }
+      });
+      if (ratesChart) ratesChart.destroy();
+      ratesChart = new Chart(document.getElementById('ratesChart').getContext('2d'), {
+        type: 'bar',
+        data: { labels: ['FIR 球道命中','GIR 上果嶺','救帕率 Up&Down'], datasets: [{ data: [s.firPct,s.girPct,s.upDownPct], backgroundColor: ['#ff6b1a','#22c55e','#38bdf8'], borderRadius: 10, maxBarThickness: 54 }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false }, ticks: { color: '#cbd5e1', font: { weight: 'bold' } } }, y: { min: 0, max: 100, ticks: { color: '#94a3b8', callback: v => v+'%' }, grid: { color: 'rgba(255,255,255,0.06)' } } } }
+      });
+
+      if (isCoach) {
+        document.getElementById('coach-students-tbody').innerHTML = users.filter(u=>u.role==='student').map(st => {
+          const ss = aggregateStats(rounds.filter(r => r.studentUsername === st.username));
+          return `
+            <tr class="hover:bg-white/5">
+              <td class="py-3 pr-4 font-black text-white">${st.name}</td>
+              <td class="py-3 px-3 text-center text-gray-300">${ss.playedHoles} 洞</td>
+              <td class="py-3 px-3 text-center text-tiga-orange font-black">${ss.avgPerHole}</td>
+              <td class="py-3 px-3 text-center text-white">${ss.firPct}%</td>
+              <td class="py-3 px-3 text-center text-tiga-green">${ss.girPct}%</td>
+              <td class="py-3 px-3 text-center text-gray-300">${ss.avgPuttsPerHole}</td>
+              <td class="py-3 pl-3 text-right"><button onclick="coachFocusStudent('${st.username}')" class="tap-btn px-3 py-1.5 rounded-lg bg-tiga-orange/15 text-tiga-orange text-xs font-bold">檢視</button></td>
+            </tr>
+          `;
+        }).join('');
+      }
+    }
+    function coachFocusStudent(u) { document.getElementById('coach-student-filter').value = u; renderAnalytics(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+
+    // =========================================================================
+    // 歷史平均計算機 (勾選回合即時試算)
+    // =========================================================================
+    function renderHistoricalAverage() {
+      const list = getAccessibleRounds();
+      // 移除已不存在的 ID
+      selectedAvgRoundIds = new Set([...selectedAvgRoundIds].filter(id => list.some(r => r.id === id)));
+      const selectedRounds = list.filter(r => selectedAvgRoundIds.has(r.id));
+      const s = aggregateStats(selectedRounds);
+
+      document.getElementById('avg-sel-rounds').textContent = s.roundCount;
+      document.getElementById('avg-sel-holes').textContent = s.playedHoles;
+      document.getElementById('avg-per-hole').textContent = s.avgPerHole;
+      document.getElementById('avg-proj-9').textContent = s.proj9;
+      document.getElementById('avg-fir').textContent = s.firPct;
+      document.getElementById('avg-ml').textContent = s.missLeft;
+      document.getElementById('avg-mr').textContent = s.missRight;
+      document.getElementById('avg-gir').textContent = s.girPct;
+      document.getElementById('avg-putts-hole').textContent = s.avgPuttsPerHole;
+      document.getElementById('avg-3putt-pct').textContent = s.threePuttPct;
+      document.getElementById('avg-updown').textContent = s.upDownPct;
+
+      // 勾選列表
+      const cl = document.getElementById('avg-round-checklist');
+      if (list.length === 0) {
+        cl.innerHTML = `<div class="bg-tiga-card border border-tiga-border rounded-2xl p-6 text-center text-gray-500 text-sm">尚無歷史回合可計算</div>`;
+      } else {
+        cl.innerHTML = list.map(r => {
+          const rs = aggregateStats([r]);
+          const checked = selectedAvgRoundIds.has(r.id);
+          return `
+            <label class="flex items-center gap-3.5 p-4 rounded-2xl border cursor-pointer transition-all ${checked ? 'bg-tiga-orange/10 border-tiga-orange/50' : 'bg-tiga-card border-tiga-border hover:border-slate-600'}">
+              <input type="checkbox" class="tiga-checkbox" ${checked ? 'checked' : ''} onchange="toggleAvgRound('${r.id}')" />
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center flex-wrap gap-2">
+                  <span class="text-xs font-black text-tiga-orange">${ZONE_LABELS[r.zone]}</span>
+                  <span class="text-xs font-bold text-gray-400">${r.date} ・ ${r.tee}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-black ${rs.playedHoles < 9 ? 'bg-amber-500/20 text-amber-300' : 'bg-tiga-green/20 text-tiga-green'}">完成 ${rs.playedHoles}/9 洞</span>
+                </div>
+                <p class="text-sm font-black text-white mt-0.5 truncate">${r.studentName}</p>
+              </div>
+              <div class="text-right shrink-0">
+                <p class="text-lg font-black text-white tabular-nums">${rs.avgPerHole} <span class="text-[10px] text-gray-400 font-bold">桿/洞</span></p>
+                <p class="text-[10px] text-gray-400 font-bold">FIR ${rs.firPct}% ・ GIR ${rs.girPct}%</p>
+              </div>
+            </label>
+          `;
+        }).join('');
+      }
+
+      // 圖表：所選回合平均每洞桿數比較
+      const chartRounds = [...selectedRounds].sort((a,b) => a.date.localeCompare(b.date));
+      const ctx = document.getElementById('avgTrendChart').getContext('2d');
+      if (avgTrendChart) avgTrendChart.destroy();
+      avgTrendChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: chartRounds.map(r => `${r.date.slice(5)} ${ZONE_LABELS[r.zone]}`),
+          datasets: [{
+            label: '平均每洞桿數',
+            data: chartRounds.map(r => Number(aggregateStats([r]).avgPerHole) || 0),
+            borderColor: '#22c55e',
+            backgroundColor: 'rgba(34, 197, 94, 0.15)',
+            borderWidth: 3, fill: true, tension: 0.3,
+            pointBackgroundColor: '#ff6b1a', pointRadius: 5
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { grid: { display: false }, ticks: { color: '#cbd5e1', font: { size: 11 } } },
+            y: { suggestedMin: 3.5, suggestedMax: 5.5, grid: { color: 'rgba(255,255,255,0.06)' }, ticks: { color: '#94a3b8' } }
+          }
+        }
+      });
+    }
+
+    function toggleAvgRound(id) {
+      if (selectedAvgRoundIds.has(id)) selectedAvgRoundIds.delete(id);
+      else selectedAvgRoundIds.add(id);
+      renderHistoricalAverage();
+    }
+    function avgSelectAll(all) {
+      selectedAvgRoundIds = all ? new Set(getAccessibleRounds().map(r => r.id)) : new Set();
+      renderHistoricalAverage();
+    }
+    function exportSelectedAvgCSV() {
+      const sel = getAccessibleRounds().filter(r => selectedAvgRoundIds.has(r.id));
+      exportCSV(sel);
+    }
+
+    // =========================================================================
+    // 歷史紀錄列表 & CSV 匯出 (未打洞輸出空白欄位)
+    // =========================================================================
+    function renderHistory() {
+      const list = getAccessibleRounds();
+      const box = document.getElementById('history-list');
+      if (!list.length) { box.innerHTML = `<div class="bg-tiga-card border border-tiga-border rounded-2xl p-8 text-center text-gray-500">尚無回合紀錄</div>`; return; }
+      box.innerHTML = list.map(r => {
+        const s = aggregateStats([r]);
+        const done = s.playedHoles;
+        const partialBadge = done < 9
+          ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-black bg-amber-500/20 text-amber-300 border border-amber-400/30">完成 ${done}/9 洞</span>`
+          : `<span class="px-2 py-0.5 rounded-md text-[10px] font-black bg-tiga-green/20 text-tiga-green">完成 9/9 洞</span>`;
+        return `
+          <div class="bg-tiga-card border border-tiga-border rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <div class="flex items-center flex-wrap gap-2 mb-1">
+                <span class="px-2 py-0.5 rounded-md text-[10px] font-black bg-tiga-orange/20 text-tiga-orange">${ZONE_LABELS[r.zone]} (${r.zone})</span>
+                ${partialBadge}
+                <span class="text-xs font-bold text-gray-400">${r.date} ・ ${r.tee}</span>
+              </div>
+              <h4 class="text-base font-black text-white">${r.studentName}</h4>
+              <p class="text-xs text-gray-400 mt-0.5">每洞均桿 ${s.avgPerHole} ・ FIR ${s.firPct}% ・ GIR ${s.girPct}% ・ 下水 ${s.water} / OB ${s.ob}</p>
+            </div>
+            <div class="flex items-center gap-2.5 shrink-0">
+              <div class="text-right mr-1">
+                <span class="text-2xl font-black text-white tabular-nums">${s.proj9}</span>
+                <span class="text-[10px] font-bold text-gray-400 block">換算9洞</span>
+              </div>
+              <button onclick="openRoundForEdit('${r.id}')" class="tap-btn px-3.5 py-2.5 rounded-xl bg-tiga-orange/15 border border-tiga-orange/40 text-tiga-orange font-bold text-xs">繼續/編輯</button>
+              <button onclick="deleteRound('${r.id}')" class="tap-btn w-9 h-9 rounded-xl bg-red-500/15 text-red-400 flex items-center justify-center"><i class="fa-solid fa-trash-can text-xs"></i></button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openRoundForEdit(id) { currentRoundId = id; currentHoleIndex = 0; switchTab('scoring'); }
+    function deleteRound(id) { rounds = rounds.filter(r => r.id !== id); selectedAvgRoundIds.delete(id); saveRounds(); renderHistory(); showToast('已刪除回合', 'success'); }
+
+    function exportCSV(target) {
+      if (!target || !target.length) { showToast('無資料可匯出', 'error'); return; }
+      const headers = ['日期','學員','球場','分區','梯台','完成狀態','球洞','Par','桿數','FIR','開球球桿','攻果嶺球桿','下水','OB','GIR','剩餘碼數(Yds)','第一推距離(呎)','推桿數','救帕','沙坑救球','筆記'];
+      const rows = [];
+      target.forEach(r => {
+        const done = countPlayedHoles(r);
+        r.holes.forEach(h => {
+          const played = isHolePlayed(h);
+          rows.push([
+            r.date, r.studentName, COURSE_NAME, `${ZONE_LABELS[r.zone]}(${r.zone})`, r.tee, `${done}/9洞`,
+            h.hole, h.par,
+            played ? h.score : '',
+            played ? (h.fir || '') : '',
+            played ? (h.teeClub || '') : '',
+            played ? (h.approachClub || '') : '',
+            played ? (h.water ? 'O' : 'X') : '',
+            played ? (h.ob ? 'O' : 'X') : '',
+            played ? (h.gir || '') : '',
+            played ? (h.approachYds ?? '') : '',
+            played ? (h.firstPuttFt ?? '') : '',
+            played ? (h.putts ?? '') : '',
+            played ? (h.upAndDown ? 'O' : 'X') : '',
+            played ? (h.sandSave ? 'O' : 'X') : '',
+            played ? `"${(h.note || '').replace(/"/g, '""')}"` : ''
+          ].join(','));
+        });
+      });
+      const blob = new Blob(['\uFEFF' + [headers.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = `TIGA_WAY_美麗華9洞_${new Date().toISOString().split('T')[0]}.csv`;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+      showToast('UTF-8 CSV 報表已下載！', 'success');
+    }
+
+    function showToast(msg, type = 'success') {
+      const box = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-3 rounded-2xl border shadow-2xl text-sm font-bold flex items-center gap-2 ${type==='success'?'bg-tiga-card border-tiga-green/40 text-white':'bg-tiga-card border-red-500/40 text-red-300'}`;
+      el.innerHTML = `<i class="fa-solid ${type==='success'?'fa-circle-check text-tiga-green':'fa-circle-exclamation text-red-400'}"></i><span>${msg}</span>`;
+      box.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 250); }, 2600);
+    }
+
+    // =========================================================================
+    // 初始化與事件綁定
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      loadAllData();
+      fetchUsersFromCloud();
+      renderClubGrids();
+      document.getElementById('setup-date').value = new Date().toISOString().split('T')[0];
+
+      document.getElementById('login-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const found = users.find(x => x.username === document.getElementById('login-username').value.trim() && x.password === document.getElementById('login-password').value.trim());
+        if (!found) { showToast('帳號或密碼錯誤', 'error'); return; }
+        completeLogin(found);
+      });
+      document.getElementById('register-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const username = document.getElementById('reg-username').value.trim().toLowerCase();
+        if (users.some(x => x.username === username)) { showToast('此帳號已存在', 'error'); return; }
+        const newUser = { username, password: document.getElementById('reg-password').value.trim(), name: document.getElementById('reg-name').value.trim(), role: 'student' };
+        users.push(newUser); saveUsers(); registerUserToCloud(newUser); completeLogin(newUser);
+      });
+      document.querySelectorAll('[data-tab]').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+
+      document.querySelectorAll('.zone-btn').forEach(btn => btn.addEventListener('click', () => {
+        document.getElementById('setup-zone').value = btn.dataset.zone;
+        document.querySelectorAll('.zone-btn').forEach(b => {
+          const a = b === btn;
+          b.className = a ? 'zone-btn tap-btn py-3.5 px-3 rounded-2xl border-2 border-tiga-orange bg-tiga-orange/15 text-white font-black text-sm flex flex-col items-center gap-1' : 'zone-btn tap-btn py-3.5 px-3 rounded-2xl border border-tiga-border bg-tiga-bg text-gray-300 font-black text-sm flex flex-col items-center gap-1';
+        });
+        renderSetupParPreview();
+      }));
+      document.querySelectorAll('.tee-btn').forEach(btn => btn.addEventListener('click', () => {
+        document.getElementById('setup-tee').value = btn.dataset.tee;
+        document.querySelectorAll('.tee-btn').forEach(b => {
+          const a = b === btn;
+          b.className = a ? 'tee-btn tap-btn flex flex-col items-center gap-1.5 py-3 rounded-2xl border-2 border-tiga-orange bg-tiga-orange/15' : 'tee-btn tap-btn flex flex-col items-center gap-1.5 py-3 rounded-2xl border border-tiga-border bg-tiga-bg';
+        });
+      }));
+
+      document.getElementById('round-setup-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const zone = document.getElementById('setup-zone').value;
+        const pars = COURSE_PARS[zone];
+        const targetUsername = currentUser.role === 'coach' ? document.getElementById('setup-player-select').value : currentUser.username;
+        const targetUser = users.find(u => u.username === targetUsername) || currentUser;
+
+        const newRound = {
+          id: 'round-' + Date.now(),
+          studentUsername: targetUser.username,
+          studentName: targetUser.name,
+          date: document.getElementById('setup-date').value,
+          zone, tee: document.getElementById('setup-tee').value,
+          finishedEarly: false,
+          holes: pars.map((par, i) => createEmptyHole(i + 1, par))
+        };
+        rounds.unshift(newRound);
+        currentRoundId = newRound.id;
+        selectedAvgRoundIds.add(newRound.id);
+        currentHoleIndex = 0;
+        saveRounds();
+        showToast(`已建立美麗華 ${ZONE_LABELS[zone]} 9洞回合！`, 'success');
+        switchTab('scoring');
+      });
+
+      if (currentUser) completeLogin(currentUser);
+    });
+  </script>
+</body>
+</html>
